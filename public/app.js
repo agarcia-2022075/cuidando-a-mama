@@ -300,10 +300,18 @@
     if (data.storageMode) state.storageMode = data.storageMode;
     if (data.version) state.lastVersion = data.version;
 
-    // Mostrar aviso de Redis solo en Vercel si aún no está conectado
+    // Mostrar aviso de persistencia solo si corre en la nube sin Volume ni Redis
     const hint = document.getElementById('vercelStorageHint');
     if (hint) {
-      hint.classList.toggle('hidden', state.storageMode !== 'tmp');
+      if (state.storageMode === 'ephemeral_railway') {
+        hint.classList.remove('hidden');
+        hint.querySelector('.utility-banner-text').innerHTML =
+          '<span>🚂</span><span><strong>Modo temporal en Railway:</strong> agrega un <strong>Volume</strong> en Railway (montado en <code>/data</code>) para que medicinas, síntomas y notificaciones Push se guarden entre reinicios.</span>';
+      } else if (state.storageMode === 'tmp') {
+        hint.classList.remove('hidden');
+      } else {
+        hint.classList.add('hidden');
+      }
     }
 
     // Asegurar que currentDeviceId exista

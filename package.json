@@ -9,6 +9,9 @@
   },
   "keywords": ["pwa", "health", "caregiver", "recovery", "web-push", "websocket"],
   "type": "commonjs",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "dependencies": {
     "express": "^5.1.0",
     "web-push": "^3.6.7",

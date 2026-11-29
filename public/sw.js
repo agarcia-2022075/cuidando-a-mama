@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jardin-cuidado-v3';
+const CACHE_NAME = 'jardin-cuidado-v4';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
