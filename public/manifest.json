@@ -1,0 +1,26 @@
+{
+  "name": "Jardín de Cuidado — Recuperación de Mamá",
+  "short_name": "Cuidar a Mamá",
+  "description": "Aplicación familiar para acompañar la recuperación tras cirugía de vesícula: botón de aviso tipo llamada, medicinas y registro de síntomas.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FDF6EE",
+  "theme_color": "#E36652",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

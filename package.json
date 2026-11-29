@@ -1,0 +1,17 @@
+{
+  "name": "cuidando-a-mama",
+  "version": "1.0.0",
+  "description": "Jardín de Cuidado — PWA familiar en tiempo real para acompañar la recuperación tras cirugía de vesícula",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["pwa", "health", "caregiver", "recovery", "web-push", "websocket"],
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.1.0",
+    "web-push": "^3.6.7",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Jardín de Cuidado — Recuperación de Mamá</title>
+  <meta name="description" content="Aplicación familiar en tiempo real para acompañar la recuperación en casa tras cirugía de vesícula: botón de ayuda tipo llamada con vibración, medicinas y registro de síntomas." />
+  <meta name="theme-color" content="#E36652" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/images/icon-192.png" />
+  <link rel="apple-touch-icon" href="/images/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <!-- Banner de Instalación Android PWA (se muestra si es instalable) -->
+    <div class="utility-banner hidden" id="installBanner" role="region" aria-label="Instalar aplicación">
+      <div class="utility-banner-text">
+        <span>📲</span>
+        <span>Instala <strong>Cuidar a Mamá</strong> en la pantalla de inicio de este celular Android</span>
+      </div>
+      <button type="button" class="btn-relief btn-gold btn-sm" id="btnInstallPwa">Instalar</button>
+    </div>
+
+    <!-- Encabezado Botánico Ilustrado -->
+    <header class="garden-header">
+      <div class="garden-header-art">
+        <div class="header-top-row">
+          <button type="button" class="device-pill-btn" id="btnSwitchDevice" aria-label="Cambiar perfil de celular">
+            <span class="status-dot" id="wsStatusDot"></span>
+            <span id="currentDeviceLabel">🌷 Celular de Mamá</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+
+          <div class="header-actions">
+            <button type="button" class="guard-toggle-btn" id="btnGuardMode" title="Mantiene sonido y pantalla listos para sonar como llamada">
+              <span id="guardIcon">🔔</span>
+              <span id="guardText">Modo Guardia</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="header-identity">
+          <div class="emblem-frame">
+            <img src="/images/app-emblem.jpg" alt="Corona floral con corazón cálido" />
+          </div>
+          <div class="header-greeting">
+            <h1 id="headerGreetingTitle">¡Hola, Mamá!</h1>
+            <p class="header-subtitle">
+              <span class="recovery-ribbon" id="recoveryDayBadge">🌷 Día 1 de recuperación</span>
+              <span id="welcomeSubtext">Cada día un poquito mejor, estamos contigo</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de Navegación Principal -->
+    <nav class="nav-tabs" aria-label="Secciones principales">
+      <button type="button" class="nav-tab active" data-tab="inicio" data-theme="coral" id="tabInicio">
+        <span class="tab-icon" aria-hidden="true">🔔</span>
+        <span>Llamar</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="medicinas" data-theme="sage" id="tabMedicinas">
+        <span class="tab-icon" aria-hidden="true">💊</span>
+        <span>Medicinas</span>
+        <span class="tab-badge hidden" id="badgePendingMeds">0</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="sintomas" data-theme="lavender" id="tabSintomas">
+        <span class="tab-icon" aria-hidden="true">🩺</span>
+        <span>Síntomas</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="familia" data-theme="gold" id="tabFamilia">
+        <span class="tab-icon" aria-hidden="true">📱</span>
+        <span>Familia</span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- =================================================================
+           VISTA 1: INICIO / BOTÓN DE LLAMAR A CUIDADOR
+           ================================================================= -->
+      <section class="view-section active" id="view-inicio" aria-labelledby="callHeroTitle">
+        <div class="stack-lg">
+          <!-- Tarjeta Principal: Botón de Aviso Tipo Llamada -->
+          <article class="garden-card call-hero-card">
+            <div class="garden-card-header tone-coral">
+              <div>
+                <h2 class="garden-card-title" id="callHeroTitle">🔔 Pedir ayuda a un cuidador</h2>
+                <p class="garden-card-sub">Elige a quién avisar y apacha el botón grande para que su celular suene y vibre.</p>
+              </div>
+              <button type="button" class="btn-relief btn-cream btn-sm" id="btnSimulateIncoming" title="Ver cómo suena y vibra la alerta en el celular del cuidador">
+                🎵 Probar timbre aquí
+              </button>
+            </div>
+
+            <div class="garden-card-body">
+              <!-- Panel de llamada activa (se muestra mientras Mamá llama o cuando ya respondieron) -->
+              <div id="activeCallContainer" class="hidden"></div>
+
+              <!-- Selector para enviar un nuevo aviso -->
+              <div id="callComposer">
+                <p class="step-label"><span class="step-num">1</span> Elige el dispositivo registrado</p>
+                <div class="caregiver-picker-grid" id="caregiverPickerGrid" role="radiogroup" aria-label="Elegir cuidador a avisar">
+                  <!-- Dinámico -->
+                </div>
+
+                <p class="step-label"><span class="step-num">2</span> ¿Qué necesitas? (opcional, 1 toque)</p>
+                <div class="reason-grid" id="reasonGrid">
+                  <button type="button" class="reason-chip selected" data-reason="Necesito ayuda por favor" data-urgent="false">💛 Ven un momento</button>
+                  <button type="button" class="reason-chip" data-reason="¿Me traes agua o un tecito?" data-urgent="false">💧 Agua o té</button>
+                  <button type="button" class="reason-chip" data-reason="Tengo dolor, necesito atención" data-urgent="true">😣 Tengo dolor</button>
+                  <button type="button" class="reason-chip" data-reason="Ayuda para levantarme o ir al baño" data-urgent="false">🤝 Para levantarme</button>
+                  <button type="button" class="reason-chip" data-reason="Toca mi medicamento" data-urgent="false">💊 Toca medicina</button>
+                  <button type="button" class="reason-chip urgent-chip" data-reason="¡URGENTE! Ven enseguida por favor" data-urgent="true">🚨 ¡Urgente!</button>
+                </div>
+
+                <button type="button" class="btn-relief btn-coral giant-call-btn" id="btnSendCareCall">
+                  <span id="giantCallLabel">🔔 AVISAR AHORA</span>
+                  <span class="giant-call-sub" id="giantCallSub">Sonará y vibrará en el celular seleccionado</span>
+                </button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Fila inferior: Próxima Medicina + Guía Ilustrada de Cuidado Post-Vesícula -->
+          <div class="home-two-col">
+            <article class="garden-card">
+              <div class="garden-card-header tone-sage">
+                <div>
+                  <h2 class="garden-card-title">💊 Próxima medicina</h2>
+                  <p class="garden-card-sub" id="homeMedProgressSub">Resumen de hoy sincronizado con toda la familia</p>
+                </div>
+                <button type="button" class="btn-relief btn-cream btn-sm" id="btnGoMeds">Ver todas</button>
+              </div>
+              <div class="garden-card-body">
+                <div class="next-med-spotlight" id="homeNextMedBox">
+                  <!-- Dinámico -->
+                </div>
+              </div>
+            </article>
+
+            <article class="garden-card tea-care-card">
+              <div class="garden-card-header tone-gold">
+                <div>
+                  <h2 class="garden-card-title">🌼 Cuidados tras vesícula</h2>
+                  <p class="garden-card-sub">Recordatorio suave para casa</p>
+                </div>
+              </div>
+              <div class="garden-card-body">
+                <div class="tea-art-wrap">
+                  <img src="/images/tea-accent.jpg" alt="Taza de té de manzanilla rodeada de flores coral y lavanda" />
+                </div>
+                <ul class="care-tip-list">
+                  <li class="good"><span>🍵</span><span><strong>Sí hoy:</strong> té tibio de manzanilla, caldos sin grasa, pollo o pescado cocido, manzana cocida, gelatina y agua en sorbos.</span></li>
+                  <li class="avoid"><span>🚫</span><span><strong>Evitar:</strong> frituras, grasas, embutidos, lácteos enteros, picante, bebidas con gas y cargar peso.</span></li>
+                  <li><span>🚶‍♀️</span><span><strong>Caminata suave:</strong> pasos cortos dentro de casa ayudan muchísimo a liberar gases.</span></li>
+                </ul>
+              </div>
+            </article>
+          </div>
+
+          <!-- Últimos avisos -->
+          <article class="garden-card">
+            <div class="garden-card-header tone-coral">
+              <div>
+                <h2 class="garden-card-title">📋 Últimos avisos de hoy</h2>
+                <p class="garden-card-sub">Historial en tiempo real de quién respondió a Mamá</p>
+              </div>
+            </div>
+            <div class="garden-card-body" id="recentAlertsList">
+              <!-- Dinámico -->
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISTA 2: CONTROL DE MEDICAMENTOS
+           ================================================================= -->
+      <section class="view-section" id="view-medicinas" aria-labelledby="medsTitle">
+        <div class="stack-lg">
+          <article class="garden-card">
+            <div class="garden-card-header tone-sage">
+              <div>
+                <h2 class="garden-card-title" id="medsTitle">💊 Medicamentos de hoy</h2>
+                <p class="garden-card-sub">Cuando cualquiera marque una toma, se actualiza al instante en los 3 celulares para evitar dosis repetidas.</p>
+              </div>
+              <button type="button" class="btn-relief btn-sage btn-sm" id="btnOpenAddMed">＋ Agregar medicina</button>
+            </div>
+            <div class="garden-card-body">
+              <div class="bloom-progress-box">
+                <div class="bloom-progress-top">
+                  <span id="medProgressLabel">🌱 0 de 0 tomas completadas hoy</span>
+                  <span id="medProgressPct">0%</span>
+                </div>
+                <div class="bloom-bar-track">
+                  <div class="bloom-bar-fill" id="medProgressFill" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="dose-timeline" id="doseTimeline">
+                <!-- Dinámico -->
+              </div>
+            </div>
+          </article>
+
+          <article class="garden-card">
+            <div class="garden-card-header tone-gold">
+              <div>
+                <h2 class="garden-card-title">🌿 Receta y horarios configurados</h2>
+                <p class="garden-card-sub">Edita los ejemplos con las medicinas exactas que recetó el cirujano.</p>
+              </div>
+            </div>
+            <div class="garden-card-body">
+              <div class="med-catalog-grid" id="medCatalogGrid">
+                <!-- Dinámico -->
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISTA 3: REGISTRO DE SÍNTOMAS POST-VESÍCULA
+           ================================================================= -->
+      <section class="view-section" id="view-sintomas" aria-labelledby="symptomsTitle">
+        <div class="stack-lg">
+          <article class="garden-card">
+            <div class="garden-card-header tone-lavender">
+              <div>
+                <h2 class="garden-card-title" id="symptomsTitle">🩺 ¿Cómo se siente Mamá ahora?</h2>
+                <p class="garden-card-sub">Registro rápido (30 segundos) adaptado para recuperación de vesícula.</p>
+              </div>
+              <button type="button" class="btn-relief btn-cream btn-sm" id="btnCopyDoctorSummary">📋 Resumen para el doctor</button>
+            </div>
+
+            <div class="garden-card-body">
+              <div id="liveRedFlagBox" class="red-flag-banner hidden">
+                <h4>⚠️ Señal de alerta médica detectada</h4>
+                <ul id="liveRedFlagList"></ul>
+                <div class="call-actions-row" style="justify-content: flex-start;">
+                  <a href="#" id="btnCallDoctorInline" class="btn-relief btn-coral btn-sm hidden">📞 Llamar al cirujano</a>
+                  <button type="button" class="btn-relief btn-gold btn-sm" id="btnNotifyFamilyFromSymptom">🔔 Avisar a cuidadores ahora</button>
+                </div>
+              </div>
+
+              <form id="symptomForm">
+                <!-- Escala de Dolor -->
+                <div class="pain-meter-card">
+                  <div class="pain-face-row">
+                    <div class="pain-big-readout">
+                      <span class="pain-emoji" id="painEmoji">😌</span>
+                      <div>
+                        <div class="pain-score-text" id="painScoreText">Dolor: 2 / 10</div>
+                        <div style="font-size: 0.88rem; font-weight: 700; color: var(--ink-secondary);" id="painDescText">Molestia muy leve</div>
+                      </div>
+                    </div>
+                  </div>
+                  <input type="range" min="0" max="10" value="2" class="pain-slider" id="inputPainLevel" aria-label="Nivel de dolor del 0 al 10" />
+                  <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700; margin-top:6px; color:var(--ink-secondary);">
+                    <span>0 · Sin dolor</span>
+                    <span>5 · Moderado</span>
+                    <span>10 · Muy fuerte</span>
+                  </div>
+                </div>
+
+                <!-- Ubicación del dolor -->
+                <div class="field-group">
+                  <span class="field-label">📍 ¿Dónde siente molestia? (si aplica)</span>
+                  <div class="chip-wrap" id="painLocationChips">
+                    <button type="button" class="toggle-chip" data-loc="Heridas / abdomen">Heridas / abdomen</button>
+                    <button type="button" class="toggle-chip" data-loc="Hombro (gases)">Hombro (gases)</button>
+                    <button type="button" class="toggle-chip" data-loc="Boca del estómago">Boca del estómago</button>
+                    <button type="button" class="toggle-chip" data-loc="Espalda">Espalda</button>
+                  </div>
+                </div>
+
+                <!-- Síntomas frecuentes -->
+                <div class="field-group">
+                  <span class="field-label">🌸 Síntomas o sensaciones actuales</span>
+                  <div class="chip-wrap" id="symptomTagChips">
+                    <button type="button" class="toggle-chip" data-tag="Me siento tranquila">😊 Me siento tranquila</button>
+                    <button type="button" class="toggle-chip" data-tag="Gases / inflamación">💨 Gases / inflamación</button>
+                    <button type="button" class="toggle-chip" data-tag="Náuseas leves">🤢 Náuseas leves</button>
+                    <button type="button" class="toggle-chip" data-tag="Acidez">🔥 Acidez</button>
+                    <button type="button" class="toggle-chip" data-tag="Cansancio / sueño">😴 Cansancio</button>
+                    <button type="button" class="toggle-chip" data-tag="Mareo leve">💫 Mareo leve</button>
+                    <button type="button" class="toggle-chip" data-tag="Poco apetito">🥣 Poco apetito</button>
+                  </div>
+                </div>
+
+                <div class="form-grid-2">
+                  <!-- Temperatura -->
+                  <div class="field-group">
+                    <label class="field-label" for="inputTemperature">🌡️ Temperatura corporal (°C)</label>
+                    <div class="temp-stepper">
+                      <button type="button" class="btn-relief btn-cream btn-sm" id="btnTempMinus">−</button>
+                      <input type="number" step="0.1" min="34.0" max="42.0" value="36.6" id="inputTemperature" class="input-warm" />
+                      <button type="button" class="btn-relief btn-cream btn-sm" id="btnTempPlus">＋</button>
+                    </div>
+                  </div>
+
+                  <!-- Heridas -->
+                  <div class="field-group">
+                    <label class="field-label" for="inputWoundStatus">🩹 Estado de las heridas</label>
+                    <select id="inputWoundStatus" class="select-warm">
+                      <option value="limpia">✅ Limpias, secas y sin enrojecimiento</option>
+                      <option value="roja">⚠️ Enrojecidas o calientes</option>
+                      <option value="secrecion">🚨 Con secreción, pus o sangrado</option>
+                    </select>
+                  </div>
+
+                  <!-- Comida -->
+                  <div class="field-group">
+                    <label class="field-label" for="inputFoodTolerance">🥣 ¿Cómo le cayó la comida / líquidos?</label>
+                    <select id="inputFoodTolerance" class="select-warm">
+                      <option value="bien">💚 Bien, sin molestias</option>
+                      <option value="regular">💛 Regular (algo pesada / gases)</option>
+                      <option value="mal">❤️ Mal (náuseas o dolor)</option>
+                    </select>
+                  </div>
+
+                  <!-- Caminata suave -->
+                  <div class="field-group">
+                    <span class="field-label">🚶‍♀️ Movilidad y señales importantes</span>
+                    <div class="chip-wrap">
+                      <button type="button" class="toggle-chip" id="chipWalkedToday">✅ Caminó un poquito hoy</button>
+                      <button type="button" class="toggle-chip danger-chip" id="chipPersistentVomiting">🚨 Vómitos persistentes</button>
+                      <button type="button" class="toggle-chip danger-chip" id="chipJaundice">🚨 Ojos o piel amarillentos</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="inputSymptomNotes">📝 Nota adicional (qué comió, cómo durmió, dudas para el doctor)</label>
+                  <textarea id="inputSymptomNotes" rows="2" class="textarea-warm" placeholder="Ej: Tomó té de manzanilla y caldo de pollo desgrasado, le cayó muy bien..."></textarea>
+                </div>
+
+                <button type="submit" class="btn-relief btn-lavender btn-block" id="btnSaveSymptom">
+                  💜 Guardar registro de síntomas
+                </button>
+              </form>
+            </div>
+          </article>
+
+          <!-- Historial y Tendencia -->
+          <article class="garden-card">
+            <div class="garden-card-header tone-lavender">
+              <div>
+                <h2 class="garden-card-title">📈 Evolución y registros recientes</h2>
+                <p class="garden-card-sub">Ideal para mostrarle al cirujano en la cita de revisión.</p>
+              </div>
+            </div>
+            <div class="garden-card-body">
+              <div id="painTrendChart" class="pain-chart-wrap hidden"></div>
+              <div id="symptomHistoryList">
+                <!-- Dinámico -->
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           VISTA 4: FAMILIA, DISPOSITIVOS REGISTRADOS Y CONFIGURACIÓN
+           ================================================================= -->
+      <section class="view-section" id="view-familia" aria-labelledby="familyTitle">
+        <div class="stack-lg">
+          <!-- Activar notificaciones y timbre en ESTE celular Android -->
+          <article class="garden-card">
+            <div class="garden-card-header tone-gold">
+              <div>
+                <h2 class="garden-card-title" id="familyTitle">📱 Celulares registrados de la familia</h2>
+                <p class="garden-card-sub">Vincula el celular de Mamá, el tuyo y el de su esposo. Activa las notificaciones Push en Android para que vibre incluso con la pantalla apagada.</p>
+              </div>
+              <button type="button" class="btn-relief btn-gold btn-sm" id="btnOpenAddDevice">＋ Nuevo celular</button>
+            </div>
+
+            <div class="garden-card-body">
+              <div id="vercelStorageHint" class="utility-banner hidden" style="margin-bottom:16px;">
+                <div class="utility-banner-text">
+                  <span>☁️</span>
+                  <span>
+                    <strong>Modo temporal en Vercel:</strong> conecta <strong>Upstash Redis (gratis)</strong> en la pestaña <em>Storage</em> de tu proyecto en Vercel y haz Redeploy para que medicinas, síntomas y permisos Push se guarden para siempre.
+                  </span>
+                </div>
+              </div>
+
+              <!-- Estado de notificaciones Push en este dispositivo -->
+              <div class="bloom-progress-box" style="background: linear-gradient(135deg, var(--lavender-100), var(--peach-100)); border-color: var(--lavender-200);">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+                  <div>
+                    <strong style="font-size:1.02rem;">🔔 Alertas y vibración en este celular</strong>
+                    <p style="margin:4px 0 0; font-size:0.9rem; color:var(--ink-secondary);" id="pushStatusText">
+                      Activa los permisos para recibir notificaciones tipo llamada y vibración cuando Mamá aprete el botón.
+                    </p>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn-relief btn-lavender btn-sm" id="btnEnablePush">🔔 Activar notificaciones Push</button>
+                    <button type="button" class="btn-relief btn-cream btn-sm" id="btnTestRingCurrent">🎵 Probar timbre y vibración</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="device-list-grid" id="deviceListGrid">
+                <!-- Dinámico -->
+              </div>
+            </div>
+          </article>
+
+          <!-- Enlace para abrir en los otros celulares -->
+          <article class="garden-card">
+            <div class="garden-card-header tone-coral">
+              <div>
+                <h2 class="garden-card-title">🔗 Conectar los otros celulares Android</h2>
+                <p class="garden-card-sub">Abre este enlace en el celular de Mamá, el tuyo y el de su esposo, elige quién es cada uno y dale "Instalar" en Chrome.</p>
+              </div>
+            </div>
+            <div class="garden-card-body">
+              <div class="share-link-box">
+                <span class="share-url-code" id="shareUrlCode"></span>
+                <button type="button" class="btn-relief btn-coral btn-sm" id="btnCopyShareUrl">📋 Copiar enlace</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Datos de Mamá y del Cirujano -->
+          <article class="garden-card">
+            <div class="garden-card-header tone-sage">
+              <div>
+                <h2 class="garden-card-title">🌷 Personalizar datos de Mamá y Cirujano</h2>
+                <p class="garden-card-sub">Personaliza su nombre cariñoso, la fecha de cirugía y el teléfono del médico para emergencias.</p>
+              </div>
+            </div>
+            <div class="garden-card-body">
+              <form id="settingsForm">
+                <div class="form-grid-2">
+                  <div class="field-group">
+                    <label class="field-label" for="setMomName">Nombre o apodo de Mamá</label>
+                    <input type="text" id="setMomName" class="input-warm" placeholder="Ej: Mamá / Mami Rosa" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="setSurgeryDate">Fecha de la operación</label>
+                    <input type="date" id="setSurgeryDate" class="input-warm" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="setDoctorName">Nombre del cirujano o clínica</label>
+                    <input type="text" id="setDoctorName" class="input-warm" placeholder="Ej: Dr. Martínez · Clínica Central" />
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="setDoctorPhone">Teléfono del cirujano / emergencias</label>
+                    <input type="tel" id="setDoctorPhone" class="input-warm" placeholder="Ej: +502 5555-1234" />
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="setWelcomeMsg">Mensaje cariñoso de bienvenida</label>
+                  <input type="text" id="setWelcomeMsg" class="input-warm" placeholder="Cada día un poquito mejor, estamos contigo" />
+                </div>
+                <button type="submit" class="btn-relief btn-sage" id="btnSaveSettings">💚 Guardar datos</button>
+              </form>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================
+       OVERLAY PANTALLA COMPLETA: LLAMADA ENTRANTE PARA EL CUIDADOR
+       =================================================================== -->
+  <div class="incoming-overlay" id="incomingOverlay" role="alertdialog" aria-modal="true" aria-labelledby="incomingTitle">
+    <div class="incoming-card">
+      <div class="incoming-tag" id="incomingBadge">🔔 AVISO EN VIVO DE MAMÁ</div>
+      <div class="incoming-rings">
+        <img src="/images/app-emblem.jpg" alt="Aviso de Mamá" class="incoming-avatar-img" />
+      </div>
+      <h2 class="incoming-title" id="incomingTitle">¡Mamá te necesita!</h2>
+      <p style="margin:0; font-weight:700; opacity:0.94;" id="incomingMeta">Timbrando ahora...</p>
+
+      <div class="incoming-reason-box" id="incomingReasonText">
+        💛 Necesito ayuda por favor
+      </div>
+
+      <button type="button" class="btn-relief btn-sage incoming-answer-btn" id="btnAckIncoming">
+        💚 ¡YA VOY EN CAMINO!
+      </button>
+
+      <div class="quick-replies-grid">
+        <button type="button" class="quick-reply-btn" data-reply="¡Ya voy con agüita/té! 💧">💧 Llevo agua/té</button>
+        <button type="button" class="quick-reply-btn" data-reply="¡En 1 minuto llego! ⏱️">⏱️ En 1 minuto</button>
+        <button type="button" class="quick-reply-btn" data-reply="¡Llevo tu medicina! 💊">💊 Llevo medicina</button>
+        <button type="button" class="quick-reply-btn" data-reply="¡Te marco por teléfono ya! 📞">📞 Te marco ya</button>
+      </div>
+
+      <div class="call-actions-row">
+        <a href="#" class="btn-relief btn-gold btn-sm hidden" id="btnIncomingTelFallback">📞 Llamar por teléfono</a>
+        <button type="button" class="btn-relief btn-cream btn-sm" id="btnSilenceIncoming">🔇 Silenciar sonido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODAL REUTILIZABLE (Cambiar Celular / Agregar Medicina / Agregar Dispositivo)
+       =================================================================== -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle">Título</h3>
+        <button type="button" class="modal-close-btn" id="btnCloseModal" aria-label="Cerrar ventana">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="/audio.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
