@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jardin-cuidado-v4';
+const CACHE_NAME = 'jardin-cuidado-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -78,6 +78,8 @@ self.addEventListener('push', (event) => {
     icon: '/images/icon-192.png',
     badge: '/images/icon-badge.png',
     vibrate: vibratePattern,
+    silent: false,
+    timestamp: Date.now(),
     requireInteraction: isCall || payload.kind === 'symptom_warning',
     renotify: true,
     tag: isCall ? `mama-call-${payload.alertId || 'active'}` : `jardin-${payload.kind || 'info'}`,

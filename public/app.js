@@ -486,34 +486,53 @@
         return;
       }
 
-      const reg = state.swRegistration || (await navigator.serviceWorker.ready);
-      if (!state.vapidPublicKey) {
-        const fresh = await api('/api/state');
-        state.vapidPublicKey = fresh.vapidPublicKey;
+      const reg = await navigator.serviceWorker.ready;
+      const fresh = await api(`/api/state?deviceId=${encodeURIComponent(state.currentDeviceId)}`);
+      if (fresh.vapidPublicKey) state.vapidPublicKey = fresh.vapidPublicKey;
+
+      // Siempre renovamos la suscripción para evitar llaves VAPID desactualizadas tras reinicios
+      const existingSub = await reg.pushManager.getSubscription();
+      if (existingSub) {
+        await existingSub.unsubscribe().catch(() => {});
       }
 
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey),
-        });
-      }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(state.vapidPublicKey),
+      });
 
       await api(`/api/devices/${encodeURIComponent(state.currentDeviceId)}/push`, {
         method: 'POST',
         body: JSON.stringify({ subscription: sub.toJSON() }),
       });
 
+      // Enviar una notificación Push real de verificación al sistema Android
+      const testRes = await api(
+        `/api/devices/${encodeURIComponent(state.currentDeviceId)}/push/test`,
+        { method: 'POST' }
+      );
+
       window.CareAudio?.playChimeSuccess();
-      showToast('🔔 ¡Listo! Este celular ya recibe notificaciones Push con vibración.', 'success');
+      if (testRes.ok) {
+        showToast(
+          '🔔 ¡Push activado! Deberías ver una notificación de prueba arriba en tu celular.',
+          'success',
+          5500
+        );
+      } else {
+        showToast(
+          `⚠️ Push guardado pero falló la prueba: ${testRes.result?.reason || 'revisa permisos de Chrome'}`,
+          'warning',
+          6500
+        );
+      }
       updatePushStatusUI();
     } catch (err) {
       console.error(err);
       showToast(
-        'Nota: Para Push en segundo plano en Android, abre la app por HTTPS (o localhost). El timbre en vivo sí funciona ya.',
+        `No se pudo activar Push: ${err.message || 'abre la app en Chrome normal (HTTPS)'}`,
         'warning',
-        6000
+        6500
       );
     }
   }
@@ -1761,7 +1780,15 @@
         });
         state.activeOutgoingAlertId = res.alert.id;
         renderActiveCallPanel();
-        showToast('🔔 ¡Aviso enviado! Timbrando en el celular elegido.', 'success');
+        if (res.missingPushNames && res.missingPushNames.length && res.pushSentCount === 0) {
+          showToast(
+            `🔔 Aviso enviado en vivo. Ojo: ${res.missingPushNames.join(', ')} aún no ha activado Push en la pestaña Familia.`,
+            'warning',
+            6500
+          );
+        } else {
+          showToast('🔔 ¡Aviso enviado! Timbrando y enviando notificación al celular elegido.', 'success');
+        }
       } catch (err) {
         showToast(err.message, 'warning');
       }
