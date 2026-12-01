@@ -44,7 +44,16 @@ app.get('/{*splat}', (_req, res) => {
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 
-wss.on('connection', async (ws) => {
+wss.on('connection', async (ws, req) => {
+  if (app.isPinEnabled()) {
+    const reqUrl = new URL(req.url || '/', 'http://localhost');
+    const pin = reqUrl.searchParams.get('pin') || '';
+    if (!app.isValidPin(pin)) {
+      ws.close(4001, 'PIN_REQUIRED');
+      return;
+    }
+  }
+
   clients.set(ws, { deviceId: null });
 
   try {
@@ -80,12 +89,18 @@ setInterval(async () => {
     const store = await storage.loadStore();
     const now = new Date();
     const dateKey = storage.todayStr();
+    for (const key of sentReminders) {
+      if (!key.startsWith(`${dateKey}|`)) {
+        sentReminders.delete(key);
+      }
+    }
+
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     const currentHHMM = `${hh}:${mm}`;
 
     for (const med of store.medications) {
-      if (!med.active) continue;
+      if (!med.active || med.isExample) continue;
       for (const scheduledTime of med.times) {
         if (scheduledTime !== currentHHMM) continue;
         const reminderKey = `${dateKey}|${med.id}|${scheduledTime}`;
@@ -100,9 +115,9 @@ setInterval(async () => {
         broadcast({ type: 'MED_REMINDER', medication: med, scheduledTime });
 
         const subscribed = store.devices.filter((d) => d.pushSubscription);
-        await Promise.all(
+        const pushResults = await Promise.all(
           subscribed.map((dev) =>
-            app.sendPushToDevice(store, dev, {
+            app.sendPushToDevice(dev, {
               kind: 'med_reminder',
               title: `💊 Hora de medicina (${scheduledTime})`,
               body: `${med.name} — ${med.dose}`,
@@ -110,6 +125,7 @@ setInterval(async () => {
             })
           )
         );
+        await app.cleanupExpiredPushDevices(pushResults);
       }
     }
   } catch (_) {}

@@ -102,7 +102,12 @@
         osc1.stop(now + 0.4);
         osc2.stop(now + 0.4);
         lfo.stop(now + 0.4);
-        activeNodes.push(osc1, osc2, lfo);
+        [osc1, osc2, lfo].forEach((node) => {
+          activeNodes.push(node);
+          node.onended = () => {
+            activeNodes = activeNodes.filter((n) => n !== node);
+          };
+        });
       });
     } else if (effectiveStyle === 'garden') {
       // Campanillas cálidas melódicas de jardín (C5 - E5 - G5 - C6 - G5)
@@ -217,9 +222,13 @@
     if (!('wakeLock' in navigator)) return { supported: false, active: false };
     try {
       if (enable) {
+        if (wakeLock && !wakeLock.released) {
+          return { supported: true, active: true };
+        }
         wakeLock = await navigator.wakeLock.request('screen');
         wakeLock.addEventListener('release', () => {
           wakeLock = null;
+          window.dispatchEvent(new CustomEvent('care-wakelock-released'));
         });
         return { supported: true, active: true };
       } else if (wakeLock) {

@@ -14,7 +14,9 @@ Aplicación web instalable (**PWA para Android**) en tiempo real pensada para ac
    - Recordatorios Push automáticos a la hora exacta de cada toma (corriendo en Railway).
 3. **🩺 Registro de síntomas post-vesícula**
    - Escala visual de dolor (0–10), síntomas frecuentes tras cirugía de vesícula, temperatura, heridas y tolerancia a alimentos.
-   - Detector automático de **señales de alerta médica** con llamada rápida al cirujano y botón **"Resumen para el doctor"** listo para WhatsApp.
+   - Detector automático de **señales de alerta médica** con llamada rápida al cirujano y botón **"Copiar resumen"** / **"WhatsApp al doctor"** con adherencia de tomas e hidratación del día.
+4. **💧 Seguimiento diario de hidratación**
+   - Contador táctil de vasos de agua o té tibio sincronizado en tiempo real entre todos los celulares e incluido en el resumen clínico para el cirujano.
 
 ---
 
@@ -24,8 +26,10 @@ Aplicación web instalable (**PWA para Android**) en tiempo real pensada para ac
 2. En tu servicio de Railway:
    - **Dominio HTTPS:** ve a **Settings → Networking → Generate Domain** para obtener tu enlace `https://...up.railway.app`.
    - **Almacenamiento permanente (Volume):** presiona **Ctrl+K** (o botón **+ Create → Volume**), móntalo en **`/data`** y conéctalo al servicio. La app detecta `RAILWAY_VOLUME_MOUNT_PATH` automáticamente y guarda ahí medicinas, síntomas, dispositivos y llaves Push.
-   - **Zona horaria local (para recordatorios exactos):** ve a **Variables** y agrega:
-     - `TZ` = `America/Guatemala` *(o tu zona horaria local, ej. `America/Mexico_City`, `America/Bogota`, `America/Lima`, etc.)*.
+   - **Variables de entorno recomendadas:** ve a **Variables** y agrega:
+     - `TZ` = `America/Guatemala` *(o tu zona horaria local, ej. `America/Mexico_City`, `America/Bogota`, `America/Lima`, etc. para recordatorios exactos)*.
+     - `FAMILY_PIN` = `2026` *(código privado familiar que protege datos médicos, síntomas, medicamentos y alarmas en la web pública; opcional en uso local)*.
+   - **Nota sobre Railway vs. Vercel:** los **recordatorios automáticos 24/7** y la sincronización instantánea por **WebSockets** corren en **Railway / servidor Node persistente**. En Vercel la app funciona en modo *polling* sin cron local de recordatorios.
 3. Abre tu enlace `https://...up.railway.app` en **Chrome** en los 3 celulares Android:
    - Toca **"Instalar"** (o menú de Chrome → *Añadir a pantalla de inicio*).
    - Selecciona el perfil de cada teléfono (*Celular de Mamá*, *Mi celular*, *Celular de Esposo*).

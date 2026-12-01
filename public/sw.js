@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jardin-cuidado-v5';
+const CACHE_NAME = 'jardin-cuidado-v8';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -6,11 +6,12 @@ const STATIC_ASSETS = [
   '/audio.js',
   '/app.js',
   '/manifest.json',
-  '/images/garden-banner.jpg',
-  '/images/app-emblem.jpg',
-  '/images/tea-accent.jpg',
+  '/images/garden-banner.webp',
+  '/images/app-emblem.webp',
+  '/images/tea-accent.webp',
   '/images/icon-192.png',
   '/images/icon-512.png',
+  '/images/icon-maskable-512.png',
   '/images/icon-badge.png',
 ];
 
@@ -32,19 +33,43 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/') || event.request.method !== 'GET') {
+  if (
+    url.pathname.startsWith('/api/') ||
+    event.request.method !== 'GET' ||
+    url.origin !== self.location.origin
+  ) {
     return;
   }
+
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match('/'))
+    );
+    return;
+  }
+
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res && res.status === 200 && url.origin === self.location.origin) {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-        }
-        return res;
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const networkPromise = fetch(event.request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              cache.put(event.request, res.clone());
+            }
+            return res;
+          })
+          .catch(() => cached);
+        return cached || networkPromise;
       })
-      .catch(() => caches.match(event.request))
+    )
   );
 });
 
@@ -65,9 +90,12 @@ self.addEventListener('push', (event) => {
   }
 
   const isCall = payload.kind === 'caregiver_call';
+  const isTestPush = payload.kind === 'test_push';
   const isUrgent = payload.urgency === 'urgent';
 
-  const vibratePattern = isUrgent
+  const vibratePattern = isTestPush
+    ? [400, 150, 400]
+    : isUrgent
     ? [700, 180, 700, 180, 700, 180, 900, 200, 700]
     : isCall
     ? [500, 200, 500, 200, 800, 250, 500]
@@ -89,6 +117,8 @@ self.addEventListener('push', (event) => {
           { action: 'ack', title: '💚 ¡Ya voy en camino!' },
           { action: 'open', title: '📞 Abrir aviso' },
         ]
+      : isTestPush
+      ? [{ action: 'open', title: '✅ Todo listo — abrir app' }]
       : [{ action: 'open', title: '🌸 Abrir aplicación' }],
   };
 
@@ -105,8 +135,10 @@ self.addEventListener('notificationclick', (event) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: 'Cuidador (desde notificación)',
+          deviceId: data.targetDeviceId || null,
+          name: data.targetDeviceName || 'Cuidador',
           replyMessage: '¡Ya voy en camino! 💚',
+          ackToken: data.ackToken || null,
         }),
       }).catch(() => {})
     );
@@ -119,7 +151,11 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of windowClients) {
         if ('focus' in client) {
           client.focus();
-          client.postMessage({ type: 'OPEN_ALERT', alertId: data.alertId || null });
+          client.postMessage({
+            type: 'OPEN_NOTIFICATION_TARGET',
+            alertId: data.alertId || null,
+            url: targetUrl,
+          });
           return;
         }
       }
